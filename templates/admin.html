@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ brand }} — LinkHub Admin &amp; QR Studio</title>
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --accent:#38bdf8; --red:#ef4444; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 20px; }
+    header { display:flex; justify-content:space-between; align-items:center; padding:16px 20px; background:var(--card); border:1px solid var(--border); border-radius:12px; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:20px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; }
+    h2 { margin:0 0 12px; font-size:0.95rem; text-transform:uppercase; color:var(--accent); letter-spacing:0.6px; }
+    label { display:block; font-size:0.78rem; color:var(--muted); margin-bottom:4px; }
+    input, select, textarea { width:100%; padding:9px 10px; margin-bottom:10px; border-radius:8px; background:#0b1220; border:1px solid var(--border); color:var(--text); }
+    button { padding:9px 14px; border-radius:8px; border:0; cursor:pointer; font-weight:600; background:var(--accent); color:#082f49; }
+    button.sec { background:#1f2937; color:var(--text); }
+    button.del { background:var(--red); color:#fff; }
+    .item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px; background:#0b1220; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; }
+    .muted { color:var(--muted); font-size:0.82rem; }
+    a { color:var(--accent); text-decoration:none; font-weight:600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div style="font-size:1.2rem;font-weight:700;"><span style="color:#38bdf8;">{{ brand }}</span> — LinkHub Bio &amp; QR Studio</div>
+        <div class="muted">Self-Hosted Link-in-Bio, Click Analytics &amp; Instant QR Generator</div>
+      </div>
+      <div style="display:flex;gap:14px;">
+        <a href="/api/analytics/export">Export CSV</a>
+        <a href="/" target="_blank">View Public Bio &rarr;</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Profile &amp; Theme</h2>
+        <label>Handle</label><input id="pHandle" />
+        <label>Display Name</label><input id="pName" />
+        <label>Bio</label><textarea id="pBio" rows="2"></textarea>
+        <label>Theme</label>
+        <select id="pTheme">
+          <option value="neon-dark">Neon Dark</option>
+          <option value="glass">Glass Gradient</option>
+          <option value="minimal-light">Minimal Light</option>
+        </select>
+        <button onclick="saveProfile()">Save Profile</button>
+      </section>
+
+      <section class="card">
+        <h2>Add Link</h2>
+        <label>Title</label><input id="lTitle" placeholder="YouTube — TechWithHanish" />
+        <label>Destination URL</label><input id="lUrl" placeholder="https://youtube.com/@techwithhanish" />
+        <label>Badge (optional)</label><input id="lBadge" placeholder="NEW / HOT" />
+        <button onclick="addLink()">+ Add Link</button>
+        <div id="linkErr" class="muted" style="color:#f87171;margin-top:8px;"></div>
+      </section>
+
+      <section class="card">
+        <h2>QR Code Studio</h2>
+        <label>Target URL (blank = your bio page)</label>
+        <input id="qrUrl" placeholder="https://example.com" />
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button onclick="refreshQr()">Generate QR</button>
+          <a id="qrDownload" download="techwithhanish-qr.png" style="padding:9px 14px;background:#1f2937;border-radius:8px;color:#f3f4f6;">Download PNG</a>
+        </div>
+        <div style="text-align:center;">
+          <img id="qrImg" style="max-width:170px;border-radius:10px;background:#fff;padding:6px;" alt="QR Preview" />
+        </div>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Managed Links &amp; Clicks</h2>
+        <div id="linksBox"></div>
+      </section>
+      <section class="card">
+        <h2>Click Analytics (<span id="totalClicks">0</span> Total)</h2>
+        <div id="analyticsBox" class="muted">Loading...</div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    async function loadData() {
+      const [pRes, lRes, aRes] = await Promise.all([
+        fetch("/api/profile"), fetch("/api/links"), fetch("/api/analytics")
+      ]);
+      const p = await pRes.json();
+      const l = await lRes.json();
+      const a = await aRes.json();
+
+      document.getElementById("pHandle").value = p.handle;
+      document.getElementById("pName").value = p.display_name;
+      document.getElementById("pBio").value = p.bio;
+      document.getElementById("pTheme").value = p.theme;
+
+      document.getElementById("linksBox").innerHTML = l.links.length
+        ? l.links.map(item => `
+          <div class="item">
+            <div>
+              <strong>${item.title}</strong> ${item.badge ? `<span class="muted">[${item.badge}]</span>` : ""}
+              <div class="muted">${item.url} &bull; <strong>${item.clicks} clicks</strong></div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="sec" onclick="toggleLink(${item.id})">${item.enabled ? "Disable" : "Enable"}</button>
+              <button class="del" onclick="deleteLink(${item.id})">Del</button>
+            </div>
+          </div>`).join("")
+        : "<div class='muted'>No links added yet.</div>";
+
+      document.getElementById("totalClicks").textContent = a.total_clicks;
+      document.getElementById("analyticsBox").innerHTML = a.recent_events.length
+        ? a.recent_events.map(e => `<div style="padding:6px 0;border-bottom:1px solid #1f2937;"><strong>${e.title}</strong> <span class="muted">at ${e.clicked_at}</span></div>`).join("")
+        : "No click events recorded yet.";
+    }
+
+    async function saveProfile() {
+      await fetch("/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          handle: document.getElementById("pHandle").value,
+          display_name: document.getElementById("pName").value,
+          bio: document.getElementById("pBio").value,
+          theme: document.getElementById("pTheme").value,
+        })
+      });
+      loadData();
+    }
+
+    async function addLink() {
+      const err = document.getElementById("linkErr");
+      err.textContent = "";
+      const res = await fetch("/api/links", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: document.getElementById("lTitle").value,
+          url: document.getElementById("lUrl").value,
+          badge: document.getElementById("lBadge").value,
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) { err.textContent = data.error || "Failed"; return; }
+      document.getElementById("lTitle").value = "";
+      document.getElementById("lUrl").value = "";
+      document.getElementById("lBadge").value = "";
+      loadData();
+    }
+
+    async function toggleLink(id) { await fetch(`/api/links/${id}/toggle`, { method: "PATCH" }); loadData(); }
+    async function deleteLink(id) { await fetch(`/api/links/${id}`, { method: "DELETE" }); loadData(); }
+
+    function refreshQr() {
+      const target = document.getElementById("qrUrl").value.trim() || window.location.origin + "/";
+      const qrSrc = `/api/qr?url=${encodeURIComponent(target)}`;
+      document.getElementById("qrImg").src = qrSrc;
+      document.getElementById("qrDownload").href = qrSrc;
+    }
+
+    loadData();
+    refreshQr();
+  </script>
+</body>
+</html>

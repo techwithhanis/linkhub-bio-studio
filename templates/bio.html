@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ profile.display_name }} (@{{ profile.handle }})</title>
+  <meta name="description" content="{{ profile.bio }}" />
+  <style>
+    body {
+      margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start;
+      padding: 40px 16px; font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    body.neon-dark { background: radial-gradient(circle at top, #172554, #090d16); color: #f8fafc; }
+    body.glass { background: linear-gradient(135deg, #312e81, #0f172a); color: #f8fafc; }
+    body.minimal-light { background: #f8fafc; color: #0f172a; }
+    .container { width: 100%; max-width: 480px; text-align: center; }
+    .avatar {
+      width: 88px; height: 88px; border-radius: 999px; margin: 0 auto 14px;
+      display: grid; place-items: center; font-size: 2rem; font-weight: 800;
+      background: #38bdf8; color: #082f49; object-fit: cover;
+    }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .handle { opacity: 0.72; font-size: 0.9rem; margin-top: 4px; }
+    .bio { margin: 12px 0 24px; font-size: 0.95rem; opacity: 0.9; line-height: 1.5; }
+    .links { display: grid; gap: 12px; }
+    .link-card {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 18px; border-radius: 12px; text-decoration: none; font-weight: 600;
+      transition: transform 0.12s ease;
+    }
+    body.neon-dark .link-card { background: #111827; border: 1px solid #1e293b; color: #f8fafc; }
+    body.glass .link-card { background: rgba(255,255,255,0.12); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); color: #fff; }
+    body.minimal-light .link-card { background: #ffffff; border: 1px solid #e2e8f0; color: #0f172a; }
+    .link-card:hover { transform: translateY(-2px); }
+    .badge { font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; background: #38bdf8; color: #082f49; font-weight: 700; }
+    .footer { margin-top: 28px; font-size: 0.8rem; opacity: 0.7; }
+    .footer a { color: inherit; }
+  </style>
+</head>
+<body class="{{ profile.theme }}">
+  <main class="container">
+    {% if profile.avatar_url %}
+      <img class="avatar" src="{{ profile.avatar_url }}" alt="{{ profile.display_name }}" />
+    {% else %}
+      <div class="avatar">{{ profile.display_name[:1]|upper }}</div>
+    {% endif %}
+    <h1>{{ profile.display_name }}</h1>
+    <div class="handle">@{{ profile.handle }}</div>
+    <p class="bio">{{ profile.bio }}</p>
+
+    <div class="links">
+      {% for link in links %}
+      <a class="link-card" href="/go/{{ link.id }}" target="_blank" rel="noopener noreferrer">
+        <span>{{ link.title }}</span>
+        {% if link.badge %}<span class="badge">{{ link.badge }}</span>{% endif %}
+      </a>
+      {% else %}
+      <div style="opacity:0.7;">No links published yet. Open <a href="/admin" style="color:#38bdf8;">Admin Studio</a> to add links.</div>
+      {% endfor %}
+    </div>
+
+    <div class="footer">
+      Powered by <strong>TechWithHanish</strong> &bull; <a href="/admin">Admin Studio</a>
+    </div>
+  </main>
+</body>
+</html>

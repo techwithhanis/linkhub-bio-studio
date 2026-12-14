@@ -1,0 +1,11 @@
+[project]
+name = "linkhub-bio-studio"
+version = "1.0.0"
+description = "TechWithHanish — Self-Hosted Link-in-Bio, Click Analytics & QR Code Studio"
+authors = [{ name = "TechWithHanish" }]
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
